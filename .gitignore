@@ -19,3 +19,6 @@ servidor/*.tmp
 
 # O driver do Postgres (pg) fica no repositório de propósito: assim o sistema roda sem etapa de build
 # (no Render funciona mesmo com o Build Command vazio). Para atualizar: npm install pg@8 e commitar node_modules.
+
+# Backups do sistema anterior (dados pessoais dos alunos). Não enviar para o GitHub.
+backup_*.sql

@@ -1,11 +1,16 @@
-# Blueprint do Render.
+# Blueprint do Render: o sistema da escola com os dados num Postgres do Render.
 #
-# Demonstração para o cliente: sistema + catraca SIMULADA, com os dados num Postgres do Render.
-# O que for cadastrado fica salvo (não some mais ao reiniciar). Na primeira vez o banco é preenchido
-# com dados fictícios e usuários de teste (senha demo1234).
+# Sem dados fictícios e sem usuários de teste. Na primeira vez que abrir o endereço, a tela de primeiro acesso
+# cria o administrador e pede o código CODIGO_PRIMEIRO_ACESSO, que o Render gera sozinho (fica em
+# Environment, no painel do serviço). Os alunos do sistema anterior entram pelo servidor/migrar-backup.js
+# (veja o README, "Migração do sistema anterior").
 #
-# Atenção: o Postgres do plano free do Render expira 30 dias depois de criado. Para uso de verdade,
-# use um plano pago ou leve para a VPS (basta apontar DATABASE_URL para o Postgres de lá).
+# ATENÇÃO: o Postgres do plano free do Render EXPIRA 30 dias depois de criado (e os dados vão junto).
+# Com dados reais de alunos, troque "plan: free" do banco por um plano pago (ex.: basic-256mb) antes
+# desse prazo, ou leve para a VPS (basta apontar DATABASE_URL para o Postgres de lá).
+#
+# O nome do serviço continua o mesmo da antiga demonstração de propósito: assim o Render atualiza o serviço
+# que já existe em vez de criar outro (a demonstração antiga, ligada no mesmo banco, recriaria os usuários de teste).
 databases:
   - name: portal-escolar-db
     plan: free
@@ -18,11 +23,15 @@ services:
     runtime: node
     plan: free
     buildCommand: npm ci --omit=dev
-    startCommand: node servidor/demo-online.js
+    startCommand: node servidor/server.js
     healthCheckPath: /api/sessao
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: CONFIG
+        value: config.render.json
+      - key: CODIGO_PRIMEIRO_ACESSO
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: portal-escolar-db

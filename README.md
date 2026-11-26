@@ -116,18 +116,43 @@ O navegador não fala direto com a catraca, porque ela só tem HTTP na rede loca
 
 Cartão com número impresso no formato `área,código` (ex.: `123,45678`) é gravado como `área × 2³² + código`, como manda a documentação. Só dígitos são gravados como estão. Na dúvida, use **Ler na catraca** e o aluno aproxima o cartão do leitor.
 
-## Demonstração online (Render)
+## Render (sistema real com Postgres)
 
-O `render.yaml` sobe `servidor/demo-online.js` (sistema e catraca simulada num só processo) e um **Postgres Free** do Render. O cliente abre o link e testa pelo navegador, inclusive a foto pela webcam. Na primeira vez o banco recebe dados fictícios e os usuários de teste (senha `demo1234`); depois disso, o que for cadastrado **fica salvo**, mesmo com o serviço reiniciando. No plano gratuito o serviço "dorme" depois de 15 minutos parado e leva cerca de 1 minuto para acordar, e o Postgres free expira 30 dias depois de criado.
+O `render.yaml` sobe o sistema (`servidor/server.js` com `config.render.json`: sem dados fictícios, atrás de proxy) e um **Postgres** do Render, ligado pela variável `DATABASE_URL`. O Render gera sozinho o `CODIGO_PRIMEIRO_ACESSO` (em **Environment**, no painel do serviço): a tela de primeiro acesso pede esse código para criar o administrador. No plano gratuito o serviço "dorme" depois de 15 minutos parado e leva cerca de 1 minuto para acordar.
+
+> **O Postgres do plano free expira 30 dias depois de criado, e os dados vão junto.** Com dados reais de alunos, mude o banco para um plano pago (ex.: `basic-256mb`) antes desse prazo.
+
+Para mostrar o sistema a alguém sem dados reais, use a demonstração local (`demo.bat` ou `npm run demo`). Nunca ligue o `demo-online.js` / `config.online.json` num banco com dados reais: ele cria usuários de teste com a senha pública `demo1234`.
 
 Para ligar o banco num serviço que já existe no Render (sem Blueprint):
 
 1. **New > Postgres**, plano Free, na mesma região do serviço web.
 2. No banco criado, copie a **Internal Database URL**.
 3. No serviço web: em **Environment**, crie `DATABASE_URL` com essa URL; em **Settings**, troque o Build Command para `npm ci --omit=dev`.
-4. Faça um novo deploy. No log deve aparecer `Banco de dados: Postgres (...)`.
+4. Ainda em **Environment**, crie `CONFIG` = `config.render.json` e `CODIGO_PRIMEIRO_ACESSO` com um código só seu; o Start Command é `node servidor/server.js`.
+5. Faça um novo deploy. No log deve aparecer `Banco de dados: Postgres (...)`.
 
-O `modoDemo` só existe para esse serviço com catraca simulada. Nunca use `config.online.json` numa instalação real.
+## Migração do sistema anterior
+
+`servidor/migrar-backup.js` importa o backup do sistema anterior (arquivo `.sql` do `pg_dump`): turmas de todos os anos, alunos, responsáveis, matrículas por ano, disciplinas das turmas, notas e faltas por bimestre e o histórico de anos cursados antes. O `.sql` tem dados pessoais e fica fora do Git (`backup_*.sql` no `.gitignore`), por isso a migração roda no computador onde está o backup:
+
+```
+node servidor/migrar-backup.js backup_entidadeXXXX.sql                 só simula e mostra o relatório
+node servidor/migrar-backup.js backup_entidadeXXXX.sql --aplicar       grava no SQLite local (servidor/dados/escola.db)
+```
+
+Para gravar no Postgres do Render, copie a **External Database URL** do banco no painel do Render e rode (no PowerShell):
+
+```
+$env:DATABASE_URL = "postgresql://escola:...@....render.com/escola"
+node servidor/migrar-backup.js backup_entidadeXXXX.sql --aplicar
+```
+
+A migração só roda num banco sem alunos e sem turmas (não duplica nada) e grava tudo numa transação só: se der erro no meio, nada fica gravado. Se o banco tiver os dados fictícios da antiga demonstração online (usuários `*.demo`), acrescente `--apagar-demo`: eles são apagados na mesma transação da importação. O script se recusa a apagar se houver qualquer usuário que não seja da demonstração. A lista de nomes dos cadastros deixados de fora só aparece com `--detalhes`.
+
+Alunos sem matrícula no último ano do backup já saíram da escola: ficam como **Concluído** (terminaram o 9º ano ou o Médio aprovados) ou **Transferido**, e o resultado de cada ano continua no histórico. As turmas dos anos anteriores entram com os lançamentos bloqueados.
+
+Ordem no Render: 1) sincronize o Blueprint (o servidor real sobe e, se o banco veio da demonstração, desativa os usuários `*.demo`); 2) rode a migração do seu computador com a External Database URL (com `--apagar-demo` se o banco veio da demonstração); 3) abra o endereço e faça o primeiro acesso com o `CODIGO_PRIMEIRO_ACESSO`.
 
 ## Banco de dados: SQLite ou Postgres
 

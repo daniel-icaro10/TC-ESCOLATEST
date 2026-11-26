@@ -82,6 +82,16 @@ function auditar(usuario, acao, detalhe) {
 // com o sistema exposto na internet, o primeiro acesso (criar o administrador) pede este código, que só o dono do serviço conhece
 const auth = criarAuth(db, { demo: !!cfg.dadosExemplo, codigoPrimeiroAcesso: process.env.CODIGO_PRIMEIRO_ACESSO || '' });
 if (cfg.dadosExemplo) { semente.exemplo(db); auth.usuariosDemo(); }
+else {
+  // banco que já serviu de demonstração: os usuários de teste têm a senha pública demo1234 e não podem entrar num sistema real.
+  // Ficam desativados até a migração apagar os dados fictícios (servidor/migrar-backup.js --apagar-demo).
+  const demo = db.todos("SELECT id FROM usuarios WHERE login LIKE '%.demo' AND ativo = 1");
+  if (demo.length) {
+    db.transacao(() => demo.forEach(u => { db.rodar('UPDATE usuarios SET ativo = 0 WHERE id = ?', u.id); db.rodar('DELETE FROM sessoes WHERE usuario_id = ?', u.id); }));
+    auditar(null, 'desativou os usuários de teste da demonstração', `${demo.length} usuários`);
+    console.log(`Atenção: ${demo.length} usuários de teste da demonstração foram desativados. Apague os dados fictícios com servidor/migrar-backup.js --apagar-demo.`);
+  }
+}
 const catraca = criarCatraca(db, { inicial: cfg.catraca, modoDemo: !!cfg.modoDemo, auditarSistema: (a, d) => auditar(null, a, d) });
 const escola = criarEscola(db, { alunoSaiu: (mat, d) => catraca.alunoSaiu(mat, d) });
 
