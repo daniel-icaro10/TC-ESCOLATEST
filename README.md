@@ -37,20 +37,25 @@ Sem Windows: rode `node servidor/simulador.js` num terminal e, em outro, `CONFIG
 
 ## Instalar na escola
 
-1. Instale o **Node.js** (versão LTS, em https://nodejs.org) no computador da recepção, ligado na mesma rede da catraca.
-2. Copie a pasta do projeto **inteira** para esse computador. As pastas `public` e `servidor` ficam lado a lado.
-3. Dê dois cliques em `servidor/iniciar-com-windows.bat` e responda **S** para abrir agora. A partir daí o servidor abre sozinho quando o computador liga e volta sozinho se fechar por algum erro.
+1. Copie a pasta do projeto **inteira** para o computador da recepção, ligado na mesma rede da catraca (de preferência num caminho simples, como `C:\PortalEscolar`). As pastas `public` e `servidor` ficam lado a lado.
+2. Dê dois cliques em `servidor/instalar.bat` e clique em **Sim** quando o Windows pedir permissão de administrador. Ele:
+   - instala o **Node.js** LTS se faltar ou se a versão for antiga (pelo `winget` ou baixando de nodejs.org; precisa de internet só nessa hora);
+   - libera a porta 8787 no firewall para a rede privada e desliga a suspensão na tomada;
+   - faz o servidor abrir sozinho quando o Windows liga (e voltar sozinho se fechar por algum erro);
+   - cria o atalho **Portal escolar** na área de trabalho, abre o sistema e mostra os endereços para os outros computadores.
+
+   O que aconteceu fica em `servidor/dados/instalar.log`. Se a rede estiver marcada como **pública** no Windows, o instalador avisa: mude para **privada**, senão os outros computadores não conseguem entrar.
+   - Sem internet no computador: instale o Node.js LTS (https://nodejs.org) com um instalador trazido de outro computador e rode o `instalar.bat` de novo.
    - Para usar só de vez em quando, sem início automático, use `servidor/iniciar.bat` e deixe a janela aberta.
-   - Na primeira vez, o Windows pergunta se libera o acesso na rede. Clique em **Permitir** (rede privada), senão os outros computadores não conseguem entrar.
-4. Abra `http://localhost:8787`. Como é o primeiro acesso, o sistema pede para criar o **administrador**.
-5. Siga **Central de ajuda > Tutoriais > Primeiros passos**:
+3. No navegador que abriu (`http://localhost:8787`), como é o primeiro acesso, o sistema pede para criar o **administrador**.
+4. Siga **Central de ajuda > Tutoriais > Primeiros passos**:
    - confira os dados da escola e o ano letivo;
    - crie os usuários;
    - importe os alunos por planilha;
    - configure a catraca em **Controle de acesso > Conexão com a catraca**.
-6. Nos outros computadores da escola, abra o endereço que aparece na janela do servidor (ex.: `http://192.168.0.10:8787`).
+5. Nos outros computadores da escola, abra um dos endereços que o instalador mostrou (ex.: `http://192.168.0.10:8787`).
 
-Deixe esse computador sem suspensão automática e, de preferência, com o Windows entrando sozinho no usuário.
+Deixe o Windows desse computador entrando sozinho no usuário: o servidor só abre depois do login.
 
 ### Câmera nos outros computadores
 
